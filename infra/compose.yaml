@@ -1,0 +1,26 @@
+name: laado
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: laado
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+      POSTGRES_DB: laado
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laado -d laado"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-10259}:1025"
+      - "127.0.0.1:${MAILPIT_HTTP_PORT:-8029}:8025"
+    restart: unless-stopped
+volumes:
+  postgres-data:
