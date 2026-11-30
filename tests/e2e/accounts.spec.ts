@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
-import { z } from 'zod';
+import { emailToken, requireTestDatabaseUrl } from './support';
 
 const email = `browser-${randomUUID()}@example.test`;
 const initialPassword = 'a long browser password';
 const newPassword = 'a newly changed browser password';
-const databaseUrl = process.env.TEST_DATABASE_URL;
-if (!databaseUrl || !new URL(databaseUrl).pathname.endsWith('_test')) throw new Error('A dedicated test database is required.');
+const databaseUrl = requireTestDatabaseUrl();
 
 test.afterAll(async () => {
   const db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
@@ -26,16 +25,7 @@ test('register, verify, sign in, change password, export and delete on desktop/m
   await page.getByRole('button', { name: 'Create my space' }).click();
   await expect(page.getByRole('heading', { name: 'Check your inbox.' })).toBeVisible();
 
-  const mailpit = process.env.TEST_MAILPIT_URL ?? `http://127.0.0.1:${process.env.MAILPIT_HTTP_PORT ?? '8029'}`;
-  const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
-  expect(search.ok()).toBe(true);
-  const messages = z.object({ messages: z.array(z.object({ ID: z.string() })) }).parse(await search.json()).messages;
-  const id = messages[0]?.ID;
-  expect(id).toBeDefined();
-  const mail = await request.get(`${mailpit}/api/v1/message/${id}`);
-  const text = z.object({ Text: z.string() }).parse(await mail.json()).Text;
-  const token = /#token=([a-f0-9]{64})/.exec(text)?.[1];
-  expect(token).toBeDefined();
+  const token = await emailToken(request, email);
   await page.goto(`/verify-email#token=${token}`);
   await page.getByRole('button', { name: 'Verify my email' }).click();
   await expect(page.getByRole('status')).toContainText('Email verified');
@@ -45,7 +35,8 @@ test('register, verify, sign in, change password, export and delete on desktop/m
   await page.getByLabel('Password', { exact: true }).fill(initialPassword);
   await page.getByRole('button', { name: 'Come on in' }).click();
   await expect(page.getByRole('heading', { name: 'A little more clarity, Browser.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Documents Soon' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Documents', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reminders Soon' })).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('link', { name: 'Account & privacy', exact: true }).click();

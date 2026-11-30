@@ -14,6 +14,8 @@ const activityLabels: Record<string, string> = {
   PASSWORD_RESET: 'Your password was reset',
   PROFILE_UPDATED: 'Your profile was updated',
   ACCOUNT_EXPORTED: 'Your account data was exported',
+  DOCUMENT_UPLOADED: 'You added a document',
+  DOCUMENT_DELETED: 'You deleted a document',
 };
 export function Dashboard({ user }: { user: UserProfile }) {
   const activity = useQuery({ queryKey: ['activity', user.id], queryFn: api.activity });
@@ -26,7 +28,7 @@ export function Dashboard({ user }: { user: UserProfile }) {
     </section>
     <section className="getting-started"><SectionHeading eyebrow="THE BEGINNING OF SOMETHING GOOD" title="Your space, taking shape." /><div className="milestone-grid">
       <div className="milestone-card"><span className="milestone-icon green"><ShieldCheck size={22} /></span><span className="status-tag ready"><Check size={12} /> READY</span><h3>A secure foundation</h3><p>Your email is verified and your account is protected with a private session.</p><TextLink to="/app/account">Manage your account</TextLink></div>
-      <div className="milestone-card upcoming"><span className="milestone-icon"><FileText size={22} /></span><span className="status-tag">UP NEXT</span><h3>A home for your documents</h3><p>The private document vault is the next building block. Uploads aren't available yet.</p><span className="card-footnote">Planned, not yet available</span></div>
+      <div className="milestone-card"><span className="milestone-icon green"><FileText size={22} /></span><span className="status-tag ready"><Check size={12} /> READY</span><h3>A home for your documents</h3><p>Keep PDFs and photos of important papers in your private vault. Preview or download them anytime.</p><TextLink to="/app/documents">Open your documents</TextLink></div>
       <div className="milestone-card upcoming"><span className="milestone-icon"><CalendarDays size={22} /></span><span className="status-tag">ON THE HORIZON</span><h3>One less thing to remember</h3><p>Tasks and reminders will follow. You're always in charge of what gets activated.</p><span className="card-footnote">Planned, not yet available</span></div>
     </div></section>
     <div className="dashboard-bottom">
@@ -36,7 +38,7 @@ export function Dashboard({ user }: { user: UserProfile }) {
         {activity.data?.length === 0 && <p className="empty-copy">Nothing to catch up on just yet.</p>}
         {activity.data && <ul className="activity-list">{activity.data.map((event) => <li key={event.id}><span className="activity-icon"><Check size={14} /></span><span>{activityLabels[event.action] ?? 'Account activity'}<time dateTime={event.createdAt}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: user.timezone }).format(new Date(event.createdAt))}</time></span></li>)}</ul>}
       </section>
-      <aside className="values-card"><LockKeyhole size={25} strokeWidth={1.5} /><span className="eyebrow">THOUGHTFULLY BUILT</span><h2>Your life.<br />Your space.<br /><em>Your say.</em></h2><p>No AI is involved in your account. Export your data or leave whenever you choose.</p><TextLink to="/app/account">Your account & privacy</TextLink><ArrowRight className="values-arrow" size={70} strokeWidth={0.6} aria-hidden="true" /></aside>
+      <aside className="values-card"><LockKeyhole size={25} strokeWidth={1.5} /><span className="eyebrow">THOUGHTFULLY BUILT</span><h2>Your life.<br />Your space.<br /><em>Your say.</em></h2><p>No AI is involved in your account or documents. Export your data or leave whenever you choose.</p><TextLink to="/app/account">Your account & privacy</TextLink><ArrowRight className="values-arrow" size={70} strokeWidth={0.6} aria-hidden="true" /></aside>
     </div>
   </div>;
 }

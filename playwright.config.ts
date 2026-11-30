@@ -12,6 +12,8 @@ const environment = {
   APP_ORIGIN: 'http://localhost:5174',
   PORT: '4001',
   NODE_ENV: 'test',
+  // Browser-test uploads stay out of the development vault.
+  STORAGE_DIR: '.laado-storage-test',
 };
 export default defineConfig({
   testDir: './tests/e2e',

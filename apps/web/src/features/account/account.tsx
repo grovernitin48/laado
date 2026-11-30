@@ -76,8 +76,8 @@ function DataControls() {
     setAction(next); setConfirmed(false); setExported(false); form.reset(); mutation.reset();
   }
   return <section className="settings-card data-controls"><div className="settings-heading"><span className="milestone-icon"><ShieldCheck size={20} /></span><div><h2>Always in your hands</h2><p>Your data belongs to you. No hoops to jump through.</p></div></div>
-    <div className="data-action"><div><h3>Take a copy with you</h3><p>Download your profile and account activity as JSON. Passwords and security tokens are never exported.</p></div><Button variant="secondary" onClick={() => chooseAction('export')} disabled={mutation.isPending}><Download size={16} /> Export data</Button></div>
-    <div className="data-action"><div><h3>Delete your account</h3><p>Permanently remove your account, sessions, tokens, and account activity from the live database. This cannot be undone.</p></div><Button variant="danger" onClick={() => chooseAction('delete')} disabled={mutation.isPending}><Trash2 size={16} /> Delete account</Button></div>
+    <div className="data-action"><div><h3>Take a copy with you</h3><p>Download your profile, account activity, and the details of your documents as JSON. The files themselves can be downloaded from Documents. Passwords and security tokens are never exported.</p></div><Button variant="secondary" onClick={() => chooseAction('export')} disabled={mutation.isPending}><Download size={16} /> Export data</Button></div>
+    <div className="data-action"><div><h3>Delete your account</h3><p>Permanently remove your account, documents, sessions, tokens, and account activity from the live database and storage. This cannot be undone.</p></div><Button variant="danger" onClick={() => chooseAction('delete')} disabled={mutation.isPending}><Trash2 size={16} /> Delete account</Button></div>
     {exported && <Feedback message="Your account export is ready. Check your browser downloads." />}
     {action && <form className="confirm-action" onSubmit={form.handleSubmit((input) => mutation.mutate(input))} noValidate>
       <h3>{action === 'delete' ? 'Confirm permanent deletion' : 'Confirm your identity'}</h3>

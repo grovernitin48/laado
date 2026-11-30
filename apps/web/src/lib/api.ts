@@ -14,6 +14,9 @@ export function updateSession(session: Session | null) {
   queryClient.setQueryData(['session'], session);
 }
 export function clearSession() {
-  queryClient.clear();
+  // Update the session query in place: mounted screens observe it and must see the sign-out.
+  // Clearing the whole cache first would detach those observers from the new value.
   queryClient.setQueryData(['session'], null);
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
+  queryClient.getMutationCache().clear();
 }

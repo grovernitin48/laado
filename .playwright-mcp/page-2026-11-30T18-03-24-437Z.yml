@@ -1,0 +1,5 @@
+- main [ref=e3]:
+  - link "Laado home" [ref=e4] [cursor=pointer]:
+    - /url: /
+    - generic [ref=e8]: laado.
+  - paragraph [ref=e11]: Making a little space for you...

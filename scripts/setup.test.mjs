@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rmdir, stat, unlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, rmdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -26,12 +26,7 @@ test('local setup generates private credentials and never overwrites an existing
     execFileSync(process.execPath, [entry], { cwd: directory });
     assert.equal(await readFile(environment, 'utf8'), first);
   } finally {
-    for (const path of [environment, template, entry]) {
-      try { await unlink(path); }
-      catch (error) {
-        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-      }
-    }
+    for (const path of [environment, template, entry]) await rm(path, { force: true });
     await rmdir(scripts);
     await rmdir(directory);
   }

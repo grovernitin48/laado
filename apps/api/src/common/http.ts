@@ -1,21 +1,24 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Injectable, Logger, PipeTransform, BadRequestException } from '@nestjs/common';
-import { ApiAcceptedResponse, ApiBody, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
-import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { ApiAcceptedResponse, ApiBody, ApiCreatedResponse, ApiOkResponse, type ApiResponseSchemaHost } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
+type SchemaObject = ApiResponseSchemaHost['schema'];
+// Request bodies are documented as clients send them, responses as they are returned.
+function openApiSchema(schema: z.ZodType, io: 'input' | 'output'): SchemaObject {
+  return z.toJSONSchema(schema, { target: 'openapi-3.0', io }) as SchemaObject;
+}
 export function BodySchema(schema: z.ZodType) {
-  return ApiBody({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
+  return ApiBody({ schema: openApiSchema(schema, 'input') });
 }
 export function ResponseSchema(schema: z.ZodType) {
-  return ApiOkResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
+  return ApiOkResponse({ schema: openApiSchema(schema, 'output') });
 }
 export function CreatedResponseSchema(schema: z.ZodType) {
-  return ApiCreatedResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
+  return ApiCreatedResponse({ schema: openApiSchema(schema, 'output') });
 }
 export function AcceptedResponseSchema(schema: z.ZodType) {
-  return ApiAcceptedResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
+  return ApiAcceptedResponse({ schema: openApiSchema(schema, 'output') });
 }
 
 @Injectable()

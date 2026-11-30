@@ -11,8 +11,8 @@
     "build": "npm run build:shared && npm run build -w @laado/api && npm run build -w @laado/web",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present && tsc -p tsconfig.tests.json",
     "lint": "eslint .",
-    "test": "npm run test:setup && npm run build:shared && vitest run",
-    "test:setup": "node --test scripts/setup.test.mjs",
+    "test": "npm run test:node && npm run build:shared && vitest run",
+    "test:node": "node --experimental-strip-types --test scripts/setup.test.mjs \"apps/api/src/**/*.test.mjs\"",
     "test:integration": "npm run build:shared && vitest run --config vitest.integration.config.ts",
     "test:e2e": "npm run build:shared && playwright test",
     "db:generate": "npm run db:generate -w @laado/api",
@@ -31,7 +31,7 @@
     "prisma": "~6.19.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.0",
-    "vitest": "^3.2.4",
-    "zod": "^3.25.76"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }
