@@ -3,6 +3,7 @@ import { config } from 'dotenv';
 import { z } from 'zod';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
+const repositoryRoot = resolve(__dirname, '../../..');
 export class ConfigurationError extends Error {
   override name = 'ConfigurationError';
 }
@@ -19,6 +20,8 @@ const environmentSchema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
   MAIL_FROM: z.string().email(),
+  // A relative storage directory is anchored to the repository root, never the current working directory.
+  STORAGE_DIR: z.string().min(1).default('.laado-storage').transform((value) => resolve(repositoryRoot, value)),
 }).superRefine((value, context) => {
   if (value.NODE_ENV === 'production' && !value.APP_ORIGIN.startsWith('https://')) {
     context.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'Production requires HTTPS.' });
@@ -37,6 +40,6 @@ export function parseConfig(environment: Record<string, string | undefined>): Ap
   return parsed.data;
 }
 export function loadConfig(): AppConfig {
-  config({ path: resolve(__dirname, '../../../.env'), quiet: true });
+  config({ path: resolve(repositoryRoot, '.env'), quiet: true });
   return parseConfig(process.env);
 }

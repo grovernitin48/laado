@@ -3,6 +3,7 @@ import { ApiCookieAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { activitySchema, exportSchema, messageSchema, profileSchema, reauthenticateSchema, userSchema, type ProfileInput } from '@laado/contracts';
+import { DocumentsModule, DocumentsService, publicDocument } from '../documents/documents.module';
 import { z } from 'zod';
 import { Database } from '../../platform/platform.module';
 import { APP_CONFIG, type AppConfig } from '../../config';
@@ -13,7 +14,11 @@ import { BodySchema, ResponseSchema, SchemaPipe } from '../../common/http';
 
 @Injectable()
 export class UsersService {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(DocumentsService) private readonly documents: DocumentsService,
+  ) {}
   async update(auth: AuthContext, input: ProfileInput) {
     return this.db.$transaction(async (tx) => {
       const user = await tx.user.update({ where: { id: auth.user.id }, data: input });
@@ -33,14 +38,28 @@ export class UsersService {
       await tx.auditEvent.create({ data: { userId: auth.user.id, action: 'ACCOUNT_EXPORTED' } });
       const user = await tx.user.findUniqueOrThrow({ where: { id: auth.user.id } });
       const activity = await tx.auditEvent.findMany({ where: { userId: user.id }, select: { id: true, action: true, createdAt: true }, orderBy: { createdAt: 'asc' } });
-      return { schemaVersion: 1 as const, exportedAt: new Date().toISOString(), profile: publicUser(user), activity: activity.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() })) };
+      const documents = await tx.document.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } });
+      return {
+        schemaVersion: 2 as const, exportedAt: new Date().toISOString(), profile: publicUser(user),
+        activity: activity.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() })),
+        documents: documents.map(publicDocument),
+      };
     });
   }
   async delete(auth: AuthContext, password: string) {
     await this.auth.checkPassword(auth.user, password);
-    const result = await this.db.user.deleteMany({ where: { id: auth.user.id, passwordVersion: auth.user.passwordVersion } });
-    if (result.count !== 1) throw new ConflictException('Your credentials changed. Please sign in again.');
-    return { message: 'Your account and associated account data have been deleted.' };
+    // Remove stored files while the account still exists: a storage failure stops here and can be retried.
+    await this.documents.purgeObjects(auth.user.id);
+    const remaining = await this.db.$transaction(async (tx) => {
+      // The same owner lock uploads take, so an upload racing this deletion is either listed below or rejected.
+      const current = await tx.user.updateMany({ where: { id: auth.user.id, passwordVersion: auth.user.passwordVersion }, data: { updatedAt: new Date() } });
+      if (current.count !== 1) throw new ConflictException('Your credentials changed. Please sign in again.');
+      const documents = await tx.document.findMany({ where: { userId: auth.user.id }, select: { storageKey: true } });
+      await tx.user.delete({ where: { id: auth.user.id } });
+      return documents.map((document) => document.storageKey);
+    });
+    await this.documents.discardObjects(remaining);
+    return { message: 'Your account, documents and associated data have been deleted.' };
   }
 }
 
@@ -70,5 +89,5 @@ export class UsersController {
   }
 }
 
-@Module({ imports: [AuthModule], controllers: [UsersController], providers: [UsersService] })
+@Module({ imports: [AuthModule, DocumentsModule], controllers: [UsersController], providers: [UsersService] })
 export class UsersModule {}
