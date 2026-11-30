@@ -2,6 +2,7 @@ import { DynamicModule, Global, Inject, Injectable, Module, OnModuleDestroy, OnM
 import { PrismaClient } from '@prisma/client';
 import nodemailer from 'nodemailer';
 import { APP_CONFIG, type AppConfig } from '../config';
+import { LocalObjectStorage, OBJECT_STORAGE } from './object-storage';
 
 @Injectable()
 export class Database extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -53,8 +54,13 @@ export class PlatformModule {
   static forRoot(configuration: AppConfig): DynamicModule {
     return {
       module: PlatformModule,
-      providers: [{ provide: APP_CONFIG, useValue: configuration }, Database, Mailer],
-      exports: [APP_CONFIG, Database, Mailer],
+      providers: [
+        { provide: APP_CONFIG, useValue: configuration },
+        { provide: OBJECT_STORAGE, useFactory: () => new LocalObjectStorage(configuration.STORAGE_DIR) },
+        Database,
+        Mailer,
+      ],
+      exports: [APP_CONFIG, OBJECT_STORAGE, Database, Mailer],
     };
   }
 }

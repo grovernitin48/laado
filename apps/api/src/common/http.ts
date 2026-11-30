@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Injectable, Logger, PipeTransform, BadRequestException } from '@nestjs/common';
-import { ApiAcceptedResponse, ApiBody, ApiOkResponse } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiBody, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -10,6 +10,9 @@ export function BodySchema(schema: z.ZodType) {
 }
 export function ResponseSchema(schema: z.ZodType) {
   return ApiOkResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
+}
+export function CreatedResponseSchema(schema: z.ZodType) {
+  return ApiCreatedResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });
 }
 export function AcceptedResponseSchema(schema: z.ZodType) {
   return ApiAcceptedResponse({ schema: zodToJsonSchema(schema, { $refStrategy: 'none' }) as SchemaObject });

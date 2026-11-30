@@ -44,11 +44,56 @@ export const userSchema = z.object({
 export const sessionSchema = z.object({ user: userSchema, csrfToken: z.string() });
 export const messageSchema = z.object({ message: z.string() });
 export const activitySchema = z.array(z.object({ id: z.string(), action: z.string(), createdAt: z.string().datetime() }));
+
+export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+export const MAX_DOCUMENTS_PER_USER = 500;
+export const MAX_STORAGE_BYTES_PER_USER = 1024 * 1024 * 1024;
+export const documentMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const documentCategories = [
+  'IDENTITY', 'INSURANCE', 'BILL_INVOICE', 'BANK_STATEMENT', 'PROPERTY', 'RENTAL',
+  'VEHICLE', 'MEDICAL', 'EDUCATION', 'WARRANTY', 'TRAVEL', 'OTHER',
+] as const;
+export const documentCategorySchema = z.enum(documentCategories);
+export type DocumentCategory = z.infer<typeof documentCategorySchema>;
+export type DocumentMimeType = (typeof documentMimeTypes)[number];
+export const documentCategoryLabels: Record<DocumentCategory, string> = {
+  IDENTITY: 'Identity',
+  INSURANCE: 'Insurance',
+  BILL_INVOICE: 'Bills & invoices',
+  BANK_STATEMENT: 'Bank statements',
+  PROPERTY: 'Property',
+  RENTAL: 'Rental',
+  VEHICLE: 'Vehicle',
+  MEDICAL: 'Medical',
+  EDUCATION: 'Education',
+  WARRANTY: 'Warranty',
+  TRAVEL: 'Travel',
+  OTHER: 'Other',
+};
+export const documentNameSchema = z.string().trim().min(1, 'Enter a name.').max(160, 'Use at most 160 characters.');
+export const documentIdSchema = z.string().uuid();
+export const documentSchema = z.object({
+  id: documentIdSchema,
+  name: z.string(),
+  mimeType: z.enum(documentMimeTypes),
+  sizeBytes: z.number().int().nonnegative(),
+  category: documentCategorySchema,
+  createdAt: z.string().datetime(),
+});
+export const documentListSchema = z.array(documentSchema);
+export const updateDocumentSchema = z.object({
+  name: documentNameSchema.optional(),
+  category: documentCategorySchema.optional(),
+}).strict().refine((value) => value.name !== undefined || value.category !== undefined, { message: 'Nothing to update.' });
+export type DocumentSummary = z.infer<typeof documentSchema>;
+export type UpdateDocumentInput = z.infer<typeof updateDocumentSchema>;
+
 export const exportSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   exportedAt: z.string().datetime(),
   profile: userSchema,
   activity: activitySchema,
+  documents: documentListSchema,
 });
 export const errorSchema = z.object({
   statusCode: z.number(),
